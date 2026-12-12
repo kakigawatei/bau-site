@@ -1,0 +1,1633 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>のびーるアルパカ！油そばキャッチ</title>
+<style>
+  :root {
+    --ink: #4a3322;
+    --sub: #7d624c;
+    --accent: #e67e3e;
+    --accent-dark: #c96224;
+    --gold: #f5b935;
+    --cream: #fff9f0;
+    --border: #ead7c5;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #2b211a;
+    font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .game-shell {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-width: 480px;
+    max-height: 860px;
+    background: #fff9f0;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+    touch-action: none;
+  }
+  @media (min-width: 520px) {
+    .game-shell {
+      height: min(94vh, 840px);
+      width: min(94vw, 460px);
+      border-radius: 26px;
+      border: 3px solid #f0decb;
+    }
+  }
+  canvas#game {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: pointer;
+  }
+
+  /* HUD */
+  .hud {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 12px 14px 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .hud-pill {
+    background: rgba(255, 251, 245, 0.92);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 6px 12px;
+    box-shadow: 0 4px 12px rgba(74, 51, 34, 0.12);
+    min-width: 92px;
+  }
+  .hud-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--sub);
+    letter-spacing: 0.04em;
+    line-height: 1;
+  }
+  .hud-val {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+  .hud-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .timer-pill {
+    background: rgba(255, 251, 245, 0.94);
+    border: 2px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 16px;
+    font-size: 20px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 4px 12px rgba(74, 51, 34, 0.12);
+    transition: transform 0.15s, background 0.2s, color 0.2s;
+  }
+  .timer-pill.urgent {
+    background: #ffecec;
+    border-color: #e05353;
+    color: #d63636;
+    transform: scale(1.06);
+  }
+  .combo-badge {
+    background: linear-gradient(135deg, #ff9947, #f05a28);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
+    padding: 3px 12px;
+    border-radius: 999px;
+    box-shadow: 0 4px 10px rgba(240, 90, 40, 0.35);
+    opacity: 0;
+    transform: scale(0.8);
+    transition: opacity 0.15s, transform 0.15s;
+  }
+  .combo-badge.show {
+    opacity: 1;
+    transform: scale(1);
+  }
+  .fever-banner {
+    position: absolute;
+    top: 76px;
+    left: 50%;
+    transform: translateX(-50%) scale(0.85);
+    background: linear-gradient(90deg, #ff6b6b, #f7b731, #20bf6b, #45aaf2, #a55eea);
+    background-size: 200% 100%;
+    animation: rainbowShift 1.4s linear infinite;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 900;
+    padding: 5px 16px;
+    border-radius: 999px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.22);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 12;
+    white-space: nowrap;
+  }
+  .fever-banner.show {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+  @keyframes rainbowShift {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 200% 50%; }
+  }
+  .hud-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    pointer-events: auto;
+  }
+  .icon-btn {
+    appearance: none;
+    border: 2px solid var(--border);
+    background: rgba(255, 251, 245, 0.92);
+    color: var(--ink);
+    border-radius: 999px;
+    width: 38px;
+    height: 38px;
+    font-size: 17px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(74, 51, 34, 0.12);
+  }
+  .icon-btn:active { transform: scale(0.92); }
+
+  /* Overlay screens */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(45, 31, 20, 0.52);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 20;
+    transition: opacity 0.25s;
+  }
+  .overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .card {
+    width: 100%;
+    max-width: 360px;
+    background: #fffcf7;
+    border: 3px solid #f0dac4;
+    border-radius: 26px;
+    padding: 22px 20px 20px;
+    text-align: center;
+    box-shadow: 0 18px 40px rgba(45, 28, 14, 0.32);
+  }
+  .card-tag {
+    display: inline-block;
+    background: #fff0df;
+    color: var(--accent-dark);
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+  .card h1 {
+    margin: 0 0 6px;
+    font-size: 24px;
+    line-height: 1.25;
+    color: var(--ink);
+  }
+  .card p.lead {
+    margin: 0 0 14px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--sub);
+  }
+  .guide-box {
+    background: #fff6ea;
+    border: 1.5px dashed #e6cbb0;
+    border-radius: 16px;
+    padding: 10px 12px;
+    margin-bottom: 16px;
+    text-align: left;
+    font-size: 12px;
+    line-height: 1.65;
+    color: var(--ink);
+  }
+  .guide-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .guide-row:last-child { margin-bottom: 0; }
+  .guide-ico {
+    font-size: 16px;
+    width: 22px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .best-line {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--accent-dark);
+    margin-bottom: 14px;
+  }
+  .btn-primary {
+    appearance: none;
+    width: 100%;
+    border: none;
+    border-radius: 16px;
+    padding: 14px 18px;
+    font-size: 17px;
+    font-weight: 900;
+    font-family: inherit;
+    color: #fff;
+    background: linear-gradient(180deg, #f3954d, #df6e28);
+    box-shadow: 0 6px 0 #b85319, 0 10px 20px rgba(223, 110, 40, 0.35);
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+  .btn-primary:active {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 #b85319, 0 4px 10px rgba(223, 110, 40, 0.25);
+  }
+  .result-score {
+    font-size: 42px;
+    font-weight: 900;
+    color: var(--accent-dark);
+    line-height: 1.1;
+    margin: 6px 0 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .result-rank {
+    display: inline-block;
+    background: linear-gradient(135deg, #ffe28a, #f5b935);
+    color: #5c3a00;
+    font-size: 13px;
+    font-weight: 900;
+    padding: 5px 14px;
+    border-radius: 999px;
+    margin: 4px 0 14px;
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .stat-cell {
+    background: #fff6ea;
+    border: 1.5px solid #efd8c2;
+    border-radius: 14px;
+    padding: 8px 4px;
+  }
+  .stat-cell .k { font-size: 10px; color: var(--sub); font-weight: 700; }
+  .stat-cell .v { font-size: 18px; color: var(--ink); font-weight: 900; margin-top: 2px; }
+  .new-record {
+    display: inline-block;
+    background: #e05353;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 900;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  .hint-footer {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255, 250, 243, 0.86);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--sub);
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 9;
+  }
+</style>
+</head>
+<body>
+  <div class="game-shell" id="shell">
+    <canvas id="game"></canvas>
+
+    <div class="hud">
+      <div class="hud-pill">
+        <div class="hud-label">SCORE</div>
+        <div class="hud-val" id="hudScore">0</div>
+      </div>
+
+      <div class="hud-center">
+        <div class="timer-pill" id="hudTimer">60</div>
+        <div class="combo-badge" id="hudCombo">2 COMBO!</div>
+      </div>
+
+      <div class="hud-right">
+        <button class="icon-btn" id="btnSound" title="音のON/OFF">🔊</button>
+      </div>
+    </div>
+
+    <div class="fever-banner" id="feverBanner">✨ FEVER TIME! スコア2倍 ✨</div>
+    <div class="hint-footer" id="hintFooter">左右にうごかす ／ 上にスワイプで首びよーん！</div>
+
+    <!-- Title Screen -->
+    <div class="overlay" id="titleOverlay">
+      <div class="card">
+        <div class="card-tag">柿川亭ミニゲーム</div>
+        <h1>のびーるアルパカ！<br>油そばキャッチ</h1>
+        <p class="lead">もふもふの長い首をびよーんと伸ばして、<br>空から降ってくる油そばを食べまくろう！</p>
+        <div class="guide-box">
+          <div class="guide-row"><span class="guide-ico">👆</span><span>指・マウスを左右で移動、<b>上に動かすと首が伸びる！</b></span></div>
+          <div class="guide-row"><span class="guide-ico">🍜</span><span>高い位置でキャッチすると<b>びよーんボーナス最大2倍！</b></span></div>
+          <div class="guide-row"><span class="guide-ico">✨</span><span>金の特製油そばで<b>フィーバー突入（スコア2倍）！</b></span></div>
+          <div class="guide-row"><span class="guide-ico">🌶️</span><span>激辛唐辛子とコゲ玉には気をつけて！</span></div>
+        </div>
+        <div class="best-line" id="titleBest">ハイスコア：0 pt</div>
+        <button class="btn-primary" id="btnStart">あそぶ！</button>
+      </div>
+    </div>
+
+    <!-- Result Screen -->
+    <div class="overlay hidden" id="resultOverlay">
+      <div class="card">
+        <div class="card-tag">おつかれさま！</div>
+        <h1 style="font-size:20px;margin-bottom:2px;">結果発表<span class="new-record" id="newRecordBadge" style="display:none;">NEW!</span></h1>
+        <div class="result-score" id="resScore">0</div>
+        <div class="result-rank" id="resRank">もふもふ見習い</div>
+        <div class="stats-grid">
+          <div class="stat-cell"><div class="k">食べた数</div><div class="v" id="resCount">0</div></div>
+          <div class="stat-cell"><div class="k">最大コンボ</div><div class="v" id="resCombo">0</div></div>
+          <div class="stat-cell"><div class="k">高空キャッチ</div><div class="v" id="resHigh">0</div></div>
+        </div>
+        <div class="best-line" id="resBest">ハイスコア：0 pt</div>
+        <button class="btn-primary" id="btnRetry">もう一回あそぶ！</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const shell = document.getElementById('shell');
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+
+  const hudScore = document.getElementById('hudScore');
+  const hudTimer = document.getElementById('hudTimer');
+  const hudCombo = document.getElementById('hudCombo');
+  const feverBanner = document.getElementById('feverBanner');
+  const titleOverlay = document.getElementById('titleOverlay');
+  const resultOverlay = document.getElementById('resultOverlay');
+  const titleBest = document.getElementById('titleBest');
+  const resScore = document.getElementById('resScore');
+  const resRank = document.getElementById('resRank');
+  const resCount = document.getElementById('resCount');
+  const resCombo = document.getElementById('resCombo');
+  const resHigh = document.getElementById('resHigh');
+  const resBest = document.getElementById('resBest');
+  const newRecordBadge = document.getElementById('newRecordBadge');
+  const btnSound = document.getElementById('btnSound');
+
+  const BEST_KEY = 'kakigawatei_alpaca_best_v1';
+  let bestScore = parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0;
+  titleBest.textContent = `ハイスコア：${bestScore.toLocaleString()} pt`;
+
+  // Canvas sizing
+  let W = 420, H = 740, DPR = Math.min(window.devicePixelRatio || 1, 2);
+  function resize() {
+    const r = shell.getBoundingClientRect();
+    W = Math.max(300, Math.round(r.width));
+    H = Math.max(480, Math.round(r.height));
+    canvas.width = W * DPR;
+    canvas.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // Simple Web Audio SFX (no external files)
+  let audioCtx = null;
+  let soundOn = true;
+  function ensureAudio() {
+    if (!soundOn) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playTone(freq, freqEnd, dur, type = 'sine', vol = 0.14, delay = 0) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const t0 = ac.currentTime + delay;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    if (freqEnd !== freq) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), t0 + dur);
+    }
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.linearRampToValueAtTime(vol, t0 + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
+  }
+
+  function sfxCatch(combo, isHigh) {
+    const base = 480 + Math.min(combo, 15) * 28;
+    playTone(base, base * 1.32, 0.11, 'triangle', 0.15);
+    if (isHigh) {
+      playTone(base * 1.5, base * 2.0, 0.14, 'sine', 0.13, 0.05);
+    }
+  }
+  function sfxGold() {
+    [523, 659, 784, 1046].forEach((f, i) => playTone(f, f * 1.05, 0.16, 'triangle', 0.15, i * 0.055));
+  }
+  function sfxBad() {
+    playTone(230, 110, 0.22, 'sawtooth', 0.11);
+    playTone(170, 90, 0.24, 'square', 0.07, 0.05);
+  }
+  function sfxStart() {
+    playTone(440, 587, 0.12, 'triangle', 0.14, 0);
+    playTone(587, 880, 0.18, 'triangle', 0.15, 0.09);
+  }
+  function sfxFinish() {
+    [523, 659, 784, 659, 1046].forEach((f, i) => playTone(f, f, 0.14, 'triangle', 0.14, i * 0.08));
+  }
+
+  btnSound.addEventListener('click', () => {
+    soundOn = !soundOn;
+    btnSound.textContent = soundOn ? '🔊' : '🔇';
+    if (soundOn) playTone(660, 880, 0.08, 'sine', 0.1);
+  });
+
+  // Game state
+  const game = {
+    mode: 'title', // title | play | result
+    time: 0,
+    timeLeft: 60,
+    score: 0,
+    combo: 0,
+    maxCombo: 0,
+    caughtCount: 0,
+    highCatchCount: 0,
+    feverTimer: 0,
+    spawnTimer: 0.6,
+    shakeTimer: 0,
+    // Player (Alpaca)
+    x: 210,
+    vx: 0,
+    targetX: 210,
+    neckRatio: 0.18,      // 0..1 (actual smoothed)
+    targetNeck: 0.18,     // 0..1 (requested by pointer/key)
+    neckVel: 0,
+    sway: 0,
+    swayVel: 0,
+    earL: 0, earLVel: 0,
+    earR: 0, earRVel: 0,
+    walkPhase: 0,
+    mouthOpen: 0,
+    chewTimer: 0,
+    expr: 'normal',
+    exprTimer: 0,
+    stunTimer: 0,
+    blinkTimer: 2.2,
+    blinkVal: 0,
+    // Head world position (computed each frame for hit test)
+    headX: 210,
+    headY: 500,
+    headR: 38,
+    // Entities
+    items: [],
+    particles: [],
+    popups: [],
+    clouds: [
+      { x: 60, y: 95, s: 0.9, v: 9 },
+      { x: 250, y: 145, s: 1.15, v: 6 },
+      { x: 370, y: 78, s: 0.75, v: 11 }
+    ]
+  };
+
+  // Input handling (Pointer + Keyboard)
+  let pointerActive = false;
+  const keys = { left: false, right: false, up: false };
+
+  function updatePointer(clientX, clientY) {
+    const r = canvas.getBoundingClientRect();
+    const px = ((clientX - r.left) / r.width) * W;
+    const py = ((clientY - r.top) / r.height) * H;
+    game.targetX = Math.max(46, Math.min(W - 46, px));
+    // Higher pointer -> longer neck!
+    const lowY = H * 0.76;
+    const highY = H * 0.22;
+    const ratio = (lowY - py) / (lowY - highY);
+    game.targetNeck = Math.max(0.08, Math.min(1.0, ratio));
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    if (game.mode !== 'play') return;
+    pointerActive = true;
+    canvas.setPointerCapture(e.pointerId);
+    updatePointer(e.clientX, e.clientY);
+    ensureAudio();
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (game.mode !== 'play') return;
+    if (pointerActive || e.pointerType === 'mouse') {
+      updatePointer(e.clientX, e.clientY);
+    }
+  });
+  canvas.addEventListener('pointerup', () => {
+    pointerActive = false;
+    game.targetNeck = 0.16;
+  });
+  canvas.addEventListener('pointercancel', () => {
+    pointerActive = false;
+    game.targetNeck = 0.16;
+  });
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+    if (e.key === 'ArrowUp' || e.key === ' ' || e.key === 'w' || e.key === 'W') {
+      keys.up = true;
+      if (game.mode === 'play') e.preventDefault();
+    }
+  });
+  window.addEventListener('keyup', e => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+    if (e.key === 'ArrowUp' || e.key === ' ' || e.key === 'w' || e.key === 'W') keys.up = false;
+  });
+
+  function startGame() {
+    ensureAudio();
+    sfxStart();
+    game.mode = 'play';
+    game.timeLeft = 60;
+    game.score = 0;
+    game.combo = 0;
+    game.maxCombo = 0;
+    game.caughtCount = 0;
+    game.highCatchCount = 0;
+    game.feverTimer = 0;
+    game.spawnTimer = 0.45;
+    game.shakeTimer = 0;
+    game.x = W * 0.5;
+    game.targetX = W * 0.5;
+    game.vx = 0;
+    game.neckRatio = 0.16;
+    game.targetNeck = 0.16;
+    game.neckVel = 0;
+    game.sway = 0;
+    game.swayVel = 0;
+    game.expr = 'normal';
+    game.exprTimer = 0;
+    game.stunTimer = 0;
+    game.chewTimer = 0;
+    game.items = [];
+    game.particles = [];
+    game.popups = [];
+
+    hudScore.textContent = '0';
+    hudTimer.textContent = '60';
+    hudTimer.classList.remove('urgent');
+    hudCombo.classList.remove('show');
+    feverBanner.classList.remove('show');
+    titleOverlay.classList.add('hidden');
+    resultOverlay.classList.add('hidden');
+  }
+
+  function finishGame() {
+    game.mode = 'result';
+    sfxFinish();
+    feverBanner.classList.remove('show');
+    const isNew = game.score > bestScore;
+    if (isNew) {
+      bestScore = game.score;
+      localStorage.setItem(BEST_KEY, String(bestScore));
+    }
+    resScore.textContent = game.score.toLocaleString();
+    resCount.textContent = String(game.caughtCount);
+    resCombo.textContent = String(game.maxCombo);
+    resHigh.textContent = String(game.highCatchCount);
+    resBest.textContent = `ハイスコア：${bestScore.toLocaleString()} pt`;
+    titleBest.textContent = `ハイスコア：${bestScore.toLocaleString()} pt`;
+    newRecordBadge.style.display = isNew ? 'inline-block' : 'none';
+
+    let rank = 'もふもふ見習い';
+    if (game.score >= 12000) rank = '伝説の柿川亭アルパカ';
+    else if (game.score >= 8500) rank = '油そばの守護神';
+    else if (game.score >= 5500) rank = 'びよーん首長マスター';
+    else if (game.score >= 3000) rank = 'もぐもぐ常連アルパカ';
+    resRank.textContent = rank;
+
+    resultOverlay.classList.remove('hidden');
+  }
+
+  document.getElementById('btnStart').addEventListener('click', startGame);
+  document.getElementById('btnRetry').addEventListener('click', startGame);
+
+  // Item definitions
+  function spawnItem() {
+    const progress = 1 - game.timeLeft / 60; // 0 -> 1
+    const r = Math.random();
+    let type = 'abura';
+    if (game.feverTimer > 0) {
+      // Fever: mostly goodies!
+      if (r < 0.45) type = 'abura';
+      else if (r < 0.72) type = 'ajitama';
+      else if (r < 0.94) type = 'chashu';
+      else type = 'gold';
+    } else {
+      const badChance = 0.16 + progress * 0.10;
+      if (r < badChance) {
+        type = Math.random() < 0.55 ? 'chili' : 'burnt';
+      } else if (r < badChance + 0.055) {
+        type = 'gold';
+      } else if (r < badChance + 0.095 && game.timeLeft < 42) {
+        type = 'clock';
+      } else if (r < badChance + 0.34) {
+        type = 'chashu';
+      } else if (r < badChance + 0.62) {
+        type = 'ajitama';
+      } else {
+        type = 'abura';
+      }
+    }
+
+    const baseSpeed = 135 + progress * 95 + (game.feverTimer > 0 ? 35 : 0);
+    const x = 38 + Math.random() * (W - 76);
+    const speedMul = type === 'gold' ? 1.25 : type === 'chili' ? 1.15 : type === 'clock' ? 0.95 : 1.0;
+
+    game.items.push({
+      type,
+      x,
+      y: -36,
+      vx: (Math.random() - 0.5) * (type === 'gold' ? 65 : 28),
+      vy: baseSpeed * speedMul * (0.9 + Math.random() * 0.25),
+      rot: (Math.random() - 0.5) * 0.4,
+      vrot: (Math.random() - 0.5) * 2.2,
+      r: type === 'gold' ? 28 : type === 'abura' ? 26 : 23,
+      wobble: Math.random() * Math.PI * 2
+    });
+  }
+
+  function addParticles(x, y, color, count = 12, spread = 160) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 40 + Math.random() * spread;
+      game.particles.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 40,
+        size: 3 + Math.random() * 5,
+        color,
+        life: 0.45 + Math.random() * 0.35,
+        maxLife: 0.8
+      });
+    }
+  }
+
+  function addPopup(x, y, text, color = '#df6e28', scale = 1) {
+    game.popups.push({
+      x, y, text, color, scale,
+      vy: -65,
+      life: 0.95,
+      maxLife: 0.95
+    });
+  }
+
+  // Update loop
+  let lastTs = performance.now();
+  function update(dt) {
+    game.time += dt;
+
+    // Clouds drift
+    for (const c of game.clouds) {
+      c.x += c.v * dt;
+      if (c.x > W + 70) c.x = -70;
+    }
+
+    // Blink
+    game.blinkTimer -= dt;
+    if (game.blinkTimer <= 0) {
+      game.blinkVal = 1;
+      game.blinkTimer = 2.4 + Math.random() * 2.6;
+    } else if (game.blinkVal > 0) {
+      game.blinkVal = Math.max(0, game.blinkVal - dt * 6.5);
+    }
+
+    if (game.mode !== 'play') {
+      // Idle gentle sway on title/result
+      game.x = W * 0.5 + Math.sin(game.time * 1.1) * 22;
+      game.neckRatio = 0.25 + Math.sin(game.time * 1.8) * 0.12;
+      game.sway = Math.sin(game.time * 2.1) * 0.12;
+      game.walkPhase += dt * 3;
+      return;
+    }
+
+    // Timer
+    game.timeLeft = Math.max(0, game.timeLeft - dt);
+    const secDisp = Math.ceil(game.timeLeft);
+    hudTimer.textContent = String(secDisp);
+    hudTimer.classList.toggle('urgent', secDisp <= 10);
+    if (game.timeLeft <= 0) {
+      finishGame();
+      return;
+    }
+
+    // Fever
+    if (game.feverTimer > 0) {
+      game.feverTimer = Math.max(0, game.feverTimer - dt);
+      feverBanner.classList.toggle('show', game.feverTimer > 0);
+    }
+
+    if (game.shakeTimer > 0) game.shakeTimer = Math.max(0, game.shakeTimer - dt);
+    if (game.stunTimer > 0) game.stunTimer = Math.max(0, game.stunTimer - dt);
+    if (game.chewTimer > 0) {
+      game.chewTimer = Math.max(0, game.chewTimer - dt);
+      game.mouthOpen = Math.abs(Math.sin(game.time * 26)) * 0.85;
+    } else {
+      game.mouthOpen += (0 - game.mouthOpen) * Math.min(1, dt * 12);
+    }
+
+    if (game.exprTimer > 0) {
+      game.exprTimer -= dt;
+      if (game.exprTimer <= 0) {
+        if (game.feverTimer > 0) game.expr = 'sparkle';
+        else if (game.combo >= 10) game.expr = 'smug';
+        else if (game.combo >= 5) game.expr = 'happy';
+        else game.expr = 'normal';
+      }
+    }
+
+    // Keyboard control
+    const keySpeed = 360;
+    if (keys.left) game.targetX = Math.max(46, game.targetX - keySpeed * dt);
+    if (keys.right) game.targetX = Math.min(W - 46, game.targetX + keySpeed * dt);
+    if (keys.up) {
+      game.targetNeck = Math.min(1.0, game.targetNeck + dt * 2.4);
+    } else if (!pointerActive) {
+      game.targetNeck += (0.16 - game.targetNeck) * Math.min(1, dt * 5);
+    }
+
+    // Smooth body movement + neck spring physics
+    const prevX = game.x;
+    const moveFollow = game.stunTimer > 0 ? 6 : 15;
+    game.x += (game.targetX - game.x) * Math.min(1, dt * moveFollow);
+    game.vx = (game.x - prevX) / Math.max(dt, 0.001);
+    if (Math.abs(game.vx) > 8) {
+      game.walkPhase += Math.abs(game.vx) * dt * 0.045;
+    }
+
+    // Neck spring
+    const neckK = 95, neckD = 12;
+    const neckAcc = (game.targetNeck - game.neckRatio) * neckK - game.neckVel * neckD;
+    game.neckVel += neckAcc * dt;
+    game.neckRatio = Math.max(0.04, Math.min(1.12, game.neckRatio + game.neckVel * dt));
+
+    // Neck sway spring driven by horizontal acceleration
+    const targetSway = Math.max(-0.55, Math.min(0.55, -game.vx * 0.00085));
+    const swayAcc = (targetSway - game.sway) * 70 - game.swayVel * 8.5;
+    game.swayVel += swayAcc * dt;
+    game.sway += game.swayVel * dt;
+
+    // Ears spring
+    game.earLVel += ((-game.sway * 0.9 - game.earL) * 80 - game.earLVel * 8) * dt;
+    game.earL += game.earLVel * dt;
+    game.earRVel += ((-game.sway * 0.9 - game.earR) * 80 - game.earRVel * 8) * dt;
+    game.earR += game.earRVel * dt;
+
+    // Compute head world position
+    const groundY = H - 72;
+    const bodyY = groundY - 46;
+    const minNeckH = 56;
+    const maxNeckH = H * 0.56;
+    const neckH = minNeckH + game.neckRatio * (maxNeckH - minNeckH);
+    game.headX = game.x + Math.sin(game.sway) * neckH * 0.55;
+    game.headY = bodyY - 26 - neckH;
+    game.headR = 39;
+
+    // Spawn items
+    game.spawnTimer -= dt;
+    if (game.spawnTimer <= 0) {
+      spawnItem();
+      const progress = 1 - game.timeLeft / 60;
+      const baseInt = game.feverTimer > 0 ? 0.30 : (0.76 - progress * 0.28);
+      game.spawnTimer = Math.max(0.24, baseInt * (0.75 + Math.random() * 0.5));
+    }
+
+    // Update items & collisions
+    for (let i = game.items.length - 1; i >= 0; i--) {
+      const it = game.items[i];
+      it.wobble += dt * 4;
+      it.x += it.vx * dt + Math.sin(it.wobble) * 14 * dt;
+      it.x = Math.max(28, Math.min(W - 28, it.x));
+      it.y += it.vy * dt;
+      it.rot += it.vrot * dt;
+
+      // Hit test with alpaca head
+      const dx = it.x - game.headX;
+      const dy = it.y - game.headY;
+      const dist = Math.hypot(dx, dy);
+      if (dist < game.headR + it.r * 0.85) {
+        handleCatch(it);
+        game.items.splice(i, 1);
+        continue;
+      }
+
+      if (it.y > H + 50) {
+        game.items.splice(i, 1);
+      }
+    }
+
+    // Update particles
+    for (let i = game.particles.length - 1; i >= 0; i--) {
+      const p = game.particles[i];
+      p.life -= dt;
+      if (p.life <= 0) { game.particles.splice(i, 1); continue; }
+      p.vy += 280 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+    }
+
+    // Update popups
+    for (let i = game.popups.length - 1; i >= 0; i--) {
+      const po = game.popups[i];
+      po.life -= dt;
+      if (po.life <= 0) { game.popups.splice(i, 1); continue; }
+      po.y += po.vy * dt;
+      po.vy *= 0.94;
+    }
+  }
+
+  function handleCatch(it) {
+    const isBad = it.type === 'chili' || it.type === 'burnt';
+    if (isBad) {
+      sfxBad();
+      game.combo = 0;
+      hudCombo.classList.remove('show');
+      game.score = Math.max(0, game.score - 150);
+      hudScore.textContent = game.score.toLocaleString();
+      game.expr = it.type === 'chili' ? 'angry' : 'cry';
+      game.exprTimer = 0.95;
+      game.stunTimer = 0.55;
+      game.shakeTimer = 0.28;
+      game.swayVel += (Math.random() > 0.5 ? 1 : -1) * 7;
+      game.earLVel += 12;
+      game.earRVel -= 12;
+      addParticles(it.x, it.y, '#e05353', 14, 170);
+      addPopup(it.x, it.y - 10, it.type === 'chili' ? 'からっ！ -150' : 'こげた！ -150', '#d63636', 1.05);
+      return;
+    }
+
+    if (it.type === 'clock') {
+      sfxGold();
+      game.timeLeft = Math.min(99, game.timeLeft + 5);
+      game.expr = 'surprise';
+      game.exprTimer = 0.7;
+      addParticles(it.x, it.y, '#45aaf2', 14, 160);
+      addPopup(it.x, it.y - 10, '+5秒！', '#2b82c9', 1.15);
+      return;
+    }
+
+    // Good food catch!
+    game.combo++;
+    if (game.combo > game.maxCombo) game.maxCombo = game.combo;
+    game.caughtCount++;
+    game.chewTimer = 0.42;
+    game.earLVel -= 8;
+    game.earRVel += 8;
+
+    let basePt = 100;
+    if (it.type === 'ajitama') basePt = 150;
+    else if (it.type === 'chashu') basePt = 200;
+    else if (it.type === 'gold') basePt = 500;
+
+    // Height bonus for stretching the neck!
+    let highMul = 1.0;
+    let highLabel = '';
+    if (game.neckRatio >= 0.72) {
+      highMul = 2.0;
+      highLabel = 'びよーん×2!';
+      game.highCatchCount++;
+    } else if (game.neckRatio >= 0.46) {
+      highMul = 1.5;
+      highLabel = '高空×1.5!';
+      game.highCatchCount++;
+    }
+
+    const comboMul = 1 + Math.min(game.combo - 1, 15) * 0.05;
+    const feverMul = game.feverTimer > 0 ? 2.0 : 1.0;
+    const gained = Math.round(basePt * highMul * comboMul * feverMul);
+
+    game.score += gained;
+    hudScore.textContent = game.score.toLocaleString();
+
+    if (game.combo >= 2) {
+      hudCombo.textContent = `${game.combo} COMBO!`;
+      hudCombo.classList.add('show');
+    }
+
+    if (it.type === 'gold') {
+      sfxGold();
+      game.feverTimer = 6.0;
+      feverBanner.classList.add('show');
+      game.expr = 'sparkle';
+      game.exprTimer = 1.4;
+      addParticles(it.x, it.y, '#f5b935', 24, 210);
+      addPopup(it.x, it.y - 14, `FEVER! +${gained}`, '#d98a00', 1.25);
+    } else {
+      sfxCatch(game.combo, highMul > 1);
+      game.expr = game.feverTimer > 0 ? 'sparkle' : (highMul >= 2 ? 'smug' : 'happy');
+      game.exprTimer = 0.55;
+      const pColor = it.type === 'chashu' ? '#e88a6b' : it.type === 'ajitama' ? '#f5c242' : '#f09441';
+      addParticles(it.x, it.y, pColor, highMul > 1 ? 16 : 10, 150);
+      addPopup(it.x, it.y - 10, `+${gained}`, highMul > 1 ? '#e05a1b' : '#4a3322', highMul > 1 ? 1.1 : 0.95);
+      if (highLabel) {
+        addPopup(it.x, it.y - 34, highLabel, '#d97706', 0.85);
+      }
+    }
+  }
+
+  // Drawing helpers
+  function drawBackground() {
+    // Sky transitions gently from bright day -> golden hour -> cozy twilight
+    const progress = game.mode === 'play' ? (1 - game.timeLeft / 60) : 0.1;
+    let topCol = '#9ad7f8', midCol = '#d8f1ff', botCol = '#fff6e5';
+    if (progress > 0.45 && progress <= 0.8) {
+      topCol = '#8fb8eb'; midCol = '#f7cfab'; botCol = '#fff1d9';
+    } else if (progress > 0.8) {
+      topCol = '#53629e'; midCol = '#c48698'; botCol = '#f9cfad';
+    }
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, topCol);
+    grad.addColorStop(0.62, midCol);
+    grad.addColorStop(1, botCol);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Fever rainbow glow
+    if (game.feverTimer > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.16 + Math.sin(game.time * 10) * 0.06;
+      const rg = ctx.createRadialGradient(W * 0.5, H * 0.45, 30, W * 0.5, H * 0.45, H * 0.6);
+      rg.addColorStop(0, '#ffe86b');
+      rg.addColorStop(1, 'rgba(255, 130, 67, 0)');
+      ctx.fillStyle = rg;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+
+    // Clouds
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+    for (const c of game.clouds) {
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.scale(c.s, c.s);
+      ctx.beginPath();
+      ctx.arc(0, 0, 22, 0, Math.PI * 2);
+      ctx.arc(20, -6, 26, 0, Math.PI * 2);
+      ctx.arc(44, 0, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Height bonus guide line (subtle dashed line)
+    if (game.mode === 'play') {
+      const bonusY = H * 0.38;
+      ctx.save();
+      ctx.setLineDash([6, 6]);
+      ctx.strokeStyle = 'rgba(223, 110, 40, 0.28)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(16, bonusY);
+      ctx.lineTo(W - 16, bonusY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(184, 83, 25, 0.48)';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('▲ びよーんボーナスライン ▲', W - 18, bonusY - 5);
+      ctx.restore();
+    }
+
+    // Distant Kakigawatei shop silhouette on the ground
+    const groundY = H - 72;
+    ctx.fillStyle = '#e7d7c5';
+    ctx.fillRect(0, groundY, W, H - groundY);
+    ctx.fillStyle = '#d4beaa';
+    ctx.fillRect(0, groundY, W, 6);
+
+    // Cute mini Kakigawatei roof & noren in background
+    const sx = W * 0.14;
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = '#b99374';
+    ctx.fillRect(sx, groundY - 52, 84, 52);
+    ctx.fillStyle = '#6c4d3a';
+    ctx.beginPath();
+    ctx.moveTo(sx - 8, groundY - 50);
+    ctx.lineTo(sx + 42, groundY - 68);
+    ctx.lineTo(sx + 92, groundY - 50);
+    ctx.closePath();
+    ctx.fill();
+    // White noren
+    ctx.fillStyle = '#fff9f0';
+    for (let k = 0; k < 3; k++) {
+      ctx.fillRect(sx + 14 + k * 20, groundY - 34, 16, 18);
+    }
+    ctx.restore();
+  }
+
+  // Draw fluffy scalloped circle/blob
+  function drawFluffyCircle(cx, cy, rx, ry, bumps = 18, bumpAmp = 3.5) {
+    ctx.beginPath();
+    const steps = bumps * 4;
+    for (let i = 0; i <= steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      const b = Math.abs(Math.sin(a * bumps * 0.5)) * bumpAmp;
+      const x = cx + Math.cos(a) * (rx + b);
+      const y = cy + Math.sin(a) * (ry + b);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+  }
+
+  function drawAlpaca() {
+    const groundY = H - 72;
+    const bodyX = game.x;
+    const bodyY = groundY - 46;
+    const minNeckH = 56;
+    const maxNeckH = H * 0.56;
+    const neckH = minNeckH + game.neckRatio * (maxNeckH - minNeckH);
+
+    const headX = bodyX + Math.sin(game.sway) * neckH * 0.55;
+    const headY = bodyY - 26 - neckH;
+    const ctrlX = bodyX + Math.sin(game.sway) * neckH * 0.18;
+    const ctrlY = bodyY - 26 - neckH * 0.52;
+
+    const furFill = '#fff8ea';
+    const furShade = '#f2e2c8';
+    const outline = '#5c3f28';
+
+    ctx.save();
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(74, 51, 34, 0.16)';
+    ctx.beginPath();
+    ctx.ellipse(bodyX, groundY + 4, 34, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Legs (animated trot)
+    const stepL = Math.sin(game.walkPhase) * 6;
+    const stepR = Math.sin(game.walkPhase + Math.PI) * 6;
+    [
+      { dx: -15, dy: Math.min(0, stepL) },
+      { dx: 15, dy: Math.min(0, stepR) }
+    ].forEach(leg => {
+      ctx.save();
+      ctx.translate(bodyX + leg.dx, groundY - 12 + leg.dy);
+      ctx.fillStyle = furFill;
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.roundRect(-10, -10, 20, 14, 6);
+      ctx.fill(); ctx.stroke();
+      // Hoof
+      ctx.fillStyle = '#a87444';
+      ctx.beginPath();
+      ctx.roundRect(-11, 1, 22, 12, 6);
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    });
+
+    // Long fluffy neck (segmented bezier puffs so it bends like Live2D!)
+    const segs = Math.max(8, Math.round(neckH / 12));
+    // Outline pass
+    for (let i = 0; i <= segs; i++) {
+      const t = i / segs;
+      const omt = 1 - t;
+      const nx = omt * omt * bodyX + 2 * omt * t * ctrlX + t * t * headX;
+      const ny = omt * omt * (bodyY - 14) + 2 * omt * t * ctrlY + t * t * headY;
+      const r = 21 - t * 2 + Math.sin(t * Math.PI * 6 + game.time * 4) * 1.4;
+      ctx.fillStyle = outline;
+      ctx.beginPath();
+      ctx.arc(nx, ny, r + 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Fill pass
+    for (let i = 0; i <= segs; i++) {
+      const t = i / segs;
+      const omt = 1 - t;
+      const nx = omt * omt * bodyX + 2 * omt * t * ctrlX + t * t * headX;
+      const ny = omt * omt * (bodyY - 14) + 2 * omt * t * ctrlY + t * t * headY;
+      const r = 21 - t * 2 + Math.sin(t * Math.PI * 6 + game.time * 4) * 1.4;
+      ctx.fillStyle = furFill;
+      ctx.beginPath();
+      ctx.arc(nx, ny, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Body (onesie torso)
+    ctx.save();
+    ctx.translate(bodyX, bodyY);
+    drawFluffyCircle(0, 0, 32, 34, 16, 3.2);
+    ctx.fillStyle = furFill;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2.8;
+    ctx.fill();
+    ctx.stroke();
+
+    // Arms (flap happily with movement / fever)
+    const armFlap = Math.sin(game.time * (game.feverTimer > 0 ? 14 : 5)) * 0.16 + Math.min(0.45, Math.abs(game.vx) * 0.001);
+    [-1, 1].forEach(side => {
+      ctx.save();
+      ctx.translate(side * 28, -4);
+      ctx.rotate(side * (0.25 + armFlap));
+      ctx.fillStyle = furFill;
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(-8, 0, 16, 32, 8);
+      ctx.fill(); ctx.stroke();
+      // Mittens
+      ctx.fillStyle = '#a87444';
+      ctx.beginPath();
+      ctx.arc(0, 32, 8.5, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    });
+
+    // Human face peeking out of the onesie collar!
+    drawHumanFace(0, -14, 19);
+    ctx.restore();
+
+    // Alpaca Head on top of the long neck!
+    ctx.save();
+    ctx.translate(headX, headY);
+    ctx.rotate(game.sway * 0.65);
+
+    // Ears
+    [-1, 1].forEach(side => {
+      ctx.save();
+      ctx.translate(side * 21, -24);
+      ctx.rotate(side * 0.25 + (side < 0 ? game.earL : game.earR) * 0.35);
+      ctx.fillStyle = furFill;
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.ellipse(0, -10, 8, 17, 0, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e7b58a';
+      ctx.beginPath();
+      ctx.ellipse(0, -9, 4, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+
+    // Fluffy head
+    drawFluffyCircle(0, 0, 34, 30, 18, 3.6);
+    ctx.fillStyle = furFill;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2.8;
+    ctx.fill();
+    ctx.stroke();
+
+    // Forehead tuft
+    ctx.strokeStyle = '#d7be9e';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(-9, -15, 7, 0.2, Math.PI - 0.2);
+    ctx.arc(0, -14, 7, 0.2, Math.PI - 0.2);
+    ctx.arc(9, -15, 7, 0.2, Math.PI - 0.2);
+    ctx.stroke();
+
+    // Alpaca Eyes (sleepy cute or sparkly)
+    ctx.fillStyle = outline;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2.6;
+    if (game.expr === 'happy' || game.blinkVal > 0.5) {
+      [-12, 12].forEach(ex => {
+        ctx.beginPath();
+        ctx.arc(ex, -2, 5, Math.PI + 0.3, -0.3);
+        ctx.stroke();
+      });
+    } else if (game.expr === 'sparkle') {
+      [-12, 12].forEach(ex => {
+        ctx.fillStyle = '#f5a623';
+        ctx.beginPath();
+        ctx.arc(ex, -2, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(ex - 1.5, -3.5, 2, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    } else if (game.expr === 'cry' || game.expr === 'angry') {
+      [-12, 12].forEach((ex, idx) => {
+        ctx.beginPath();
+        ctx.moveTo(ex - 4, -5);
+        ctx.lineTo(ex + 4, 1);
+        ctx.moveTo(ex + 4, -5);
+        ctx.lineTo(ex - 4, 1);
+        ctx.stroke();
+      });
+    } else {
+      // Classic cute half-lid alpaca eyes
+      [-12, 12].forEach(ex => {
+        ctx.beginPath();
+        ctx.arc(ex, -1, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(ex - 6, -4.5);
+        ctx.lineTo(ex + 6, -4.5);
+        ctx.stroke();
+      });
+    }
+
+    // Snout
+    ctx.fillStyle = '#f5e4cd';
+    ctx.beginPath();
+    ctx.ellipse(0, 10, 12, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Alpaca Mouth (opens when catching / chewing!)
+    if (game.mouthOpen > 0.15) {
+      ctx.fillStyle = '#d96b6b';
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.ellipse(0, 13, 6.5, 4 + game.mouthOpen * 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-3.5, 6);
+      ctx.lineTo(0, 9.5);
+      ctx.lineTo(3.5, 6);
+      ctx.moveTo(0, 9.5);
+      ctx.lineTo(0, 14);
+      ctx.moveTo(-4.5, 16);
+      ctx.quadraticCurveTo(0, 13, 4.5, 16);
+      ctx.stroke();
+    }
+
+    // Rosy cheeks
+    ctx.fillStyle = 'rgba(240, 138, 118, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(-20, 6, 5.5, 3.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(20, 6, 5.5, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawHumanFace(cx, cy, r) {
+    const outline = '#5c3f28';
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Collar opening shadow
+    ctx.fillStyle = '#e8d0b5';
+    ctx.beginPath();
+    ctx.ellipse(0, 2, r + 4, r + 1, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Skin
+    ctx.fillStyle = '#ffdbb5';
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Brown short hair (matching the parts sheet!)
+    ctx.fillStyle = '#5a361d';
+    ctx.beginPath();
+    ctx.arc(0, -2, r, Math.PI * 1.05, Math.PI * 1.95);
+    ctx.quadraticCurveTo(0, -r * 0.25, -r * 0.98, -2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Cheeks
+    ctx.fillStyle = 'rgba(244, 136, 114, 0.45)';
+    ctx.beginPath();
+    ctx.arc(-9.5, 4.5, 3.6, 0, Math.PI * 2);
+    ctx.arc(9.5, 4.5, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Eyes & Mouth by expression
+    ctx.fillStyle = outline;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+
+    if (game.expr === 'happy' || game.expr === 'sparkle') {
+      [-6.5, 6.5].forEach(ex => {
+        ctx.beginPath();
+        ctx.arc(ex, 1, 3.2, Math.PI + 0.2, -0.2);
+        ctx.stroke();
+      });
+      ctx.fillStyle = '#e06c6c';
+      ctx.beginPath();
+      ctx.arc(0, 6.5, 4.5, 0, Math.PI);
+      ctx.fill();
+      ctx.stroke();
+    } else if (game.expr === 'cry') {
+      [-6.5, 6.5].forEach(ex => {
+        ctx.beginPath();
+        ctx.arc(ex, 2, 2.8, Math.PI + 0.3, -0.3);
+        ctx.stroke();
+        ctx.fillStyle = '#6ec6ff';
+        ctx.beginPath();
+        ctx.arc(ex, 6.5, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.beginPath();
+      ctx.arc(0, 10, 3.5, Math.PI + 0.3, -0.3);
+      ctx.stroke();
+    } else if (game.expr === 'angry') {
+      [-6.5, 6.5].forEach((ex, idx) => {
+        ctx.beginPath();
+        ctx.arc(ex, 1.5, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(ex - 3.5, idx === 0 ? -3.5 : -1);
+        ctx.lineTo(ex + 3.5, idx === 0 ? -1 : -3.5);
+        ctx.stroke();
+      });
+      ctx.beginPath();
+      ctx.moveTo(-4, 8);
+      ctx.lineTo(4, 8);
+      ctx.stroke();
+    } else if (game.expr === 'smug') {
+      [-6.5, 6.5].forEach(ex => {
+        ctx.beginPath();
+        ctx.moveTo(ex - 3.5, 0.5);
+        ctx.lineTo(ex + 3.5, 0.5);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(ex, 2, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.beginPath();
+      ctx.moveTo(-4, 7.5);
+      ctx.quadraticCurveTo(1, 10, 5, 6.5);
+      ctx.stroke();
+    } else {
+      // normal / surprise
+      [-6.5, 6.5].forEach(ex => {
+        ctx.beginPath();
+        ctx.arc(ex, 1, game.expr === 'surprise' ? 3 : 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.beginPath();
+      if (game.expr === 'surprise') {
+        ctx.arc(0, 8, 3, 0, Math.PI * 2);
+      } else {
+        ctx.arc(0, 6.5, 3.8, 0.15, Math.PI - 0.15);
+      }
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function drawItems() {
+    for (const it of game.items) {
+      ctx.save();
+      ctx.translate(it.x, it.y);
+      ctx.rotate(it.rot);
+
+      if (it.type === 'abura' || it.type === 'gold') {
+        const isGold = it.type === 'gold';
+        if (isGold) {
+          ctx.save();
+          ctx.globalAlpha = 0.45 + Math.sin(game.time * 12) * 0.2;
+          ctx.fillStyle = '#ffe066';
+          ctx.beginPath();
+          ctx.arc(0, 0, 34, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        // Bowl
+        ctx.fillStyle = isGold ? '#f5b935' : '#3a2b24';
+        ctx.strokeStyle = '#241812';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(0, 2, 23, 0, Math.PI);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        // Noodles top
+        ctx.fillStyle = '#f6d479';
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 22, 10, 0, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+
+        // Toppings (chashu, green onion, nori)
+        ctx.fillStyle = '#c86b52';
+        ctx.beginPath();
+        ctx.ellipse(-7, 0, 7, 4.5, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#53a653';
+        ctx.beginPath();
+        ctx.arc(5, 1, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#2a2a2a';
+        ctx.fillRect(10, -10, 8, 10);
+
+        // Rim stripe
+        ctx.strokeStyle = isGold ? '#fff6cc' : '#d9483b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-20, 7);
+        ctx.lineTo(20, 7);
+        ctx.stroke();
+      } else if (it.type === 'ajitama') {
+        // Soft-boiled flavored egg
+        ctx.fillStyle = '#e8c499';
+        ctx.strokeStyle = '#5c3f28';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 17, 21, 0, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff9ee';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 13, 17, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f29524';
+        ctx.beginPath();
+        ctx.arc(0, 3, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (it.type === 'chashu') {
+        // Thick sliced chashu
+        ctx.fillStyle = '#8b4b32';
+        ctx.strokeStyle = '#4a281a';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 22, 16, 0, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#e3967d';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 18, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#f7d9cc';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 7, 0, Math.PI * 1.6);
+        ctx.stroke();
+      } else if (it.type === 'clock') {
+        ctx.fillStyle = '#fff';
+        ctx.strokeStyle = '#2b82c9';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 18, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#2b82c9';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(0, 0); ctx.lineTo(0, -10);
+        ctx.moveTo(0, 0); ctx.lineTo(8, 3);
+        ctx.stroke();
+      } else if (it.type === 'chili') {
+        // Spicy red chili (hazard)
+        ctx.fillStyle = '#e03535';
+        ctx.strokeStyle = '#6e1414';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-6, -12);
+        ctx.quadraticCurveTo(16, -6, 12, 18);
+        ctx.quadraticCurveTo(-8, 14, -10, -4);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#3c8c3c';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-7, -11);
+        ctx.lineTo(-12, -19);
+        ctx.stroke();
+      } else if (it.type === 'burnt') {
+        // Spiky burnt ball (hazard)
+        ctx.fillStyle = '#3b3230';
+        ctx.strokeStyle = '#1a1412';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let k = 0; k < 12; k++) {
+          const a = (k / 12) * Math.PI * 2;
+          const r = k % 2 === 0 ? 21 : 13;
+          const x = Math.cos(a) * r;
+          const y = Math.sin(a) * r;
+          if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        // Angry eyes
+        ctx.fillStyle = '#ff6b6b';
+        ctx.beginPath();
+        ctx.arc(-5, -2, 2.5, 0, Math.PI * 2);
+        ctx.arc(5, -2, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+  }
+
+  function drawEffects() {
+    for (const p of game.particles) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    for (const po of game.popups) {
+      ctx.save();
+      const alpha = Math.min(1, (po.life / po.maxLife) * 1.4);
+      ctx.globalAlpha = Math.max(0, alpha);
+      ctx.font = `900 ${Math.round(18 * po.scale)}px "Hiragino Maru Gothic ProN", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#ffffff';
+      ctx.strokeText(po.text, po.x, po.y);
+      ctx.fillStyle = po.color;
+      ctx.fillText(po.text, po.x, po.y);
+      ctx.restore();
+    }
+  }
+
+  function render() {
+    ctx.save();
+    if (game.shakeTimer > 0) {
+      const s = game.shakeTimer * 24;
+      ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
+    }
+    drawBackground();
+    drawAlpaca();
+    drawItems();
+    drawEffects();
+    ctx.restore();
+  }
+
+  function loop(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
