@@ -9,14 +9,13 @@
   html,body{margin:0;height:100%;background:#2b2118;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;font-family:"Hiragino Maru Gothic ProN","Rounded Mplus 1c","Hiragino Sans","Noto Sans JP",sans-serif}
   #wrap{position:fixed;inset:0;display:flex;flex-direction:column}
   #game{flex:1;display:block;width:100%;min-height:0}
-  #pad{height:150px;flex:none;position:relative;background:linear-gradient(#3b2d20,#2b2118);padding-bottom:env(safe-area-inset-bottom)}
+  #tapHint{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center;color:rgba(255,248,234,.85);font-size:13px;font-weight:700;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+  #padOld{height:150px;flex:none;position:relative;background:linear-gradient(#3b2d20,#2b2118);padding-bottom:env(safe-area-inset-bottom)}
   .b{position:absolute;border-radius:50%;background:rgba(255,248,234,.14);border:2px solid rgba(255,248,234,.35);color:#fff8ea;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:26px;touch-action:none}
   .b.on{background:rgba(255,248,234,.38)}
-  #bL{left:14px;top:34px;width:76px;height:76px}
-  #bR{left:100px;top:34px;width:76px;height:76px}
-  #bJ{right:16px;top:22px;width:92px;height:92px;font-size:20px}
-  #bN{right:118px;top:44px;width:72px;height:72px;font-size:15px;line-height:1.1;text-align:center}
-  #bF{right:118px;top:-58px;width:60px;height:60px;font-size:26px;display:none}
+  *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  #bR{left:18px;top:18px;width:104px;height:104px;font-size:22px}
+  #bJ{right:18px;top:18px;width:104px;height:104px;font-size:20px}
   #ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(43,33,24,.55);z-index:5}
   #ov.h{display:none}
   .card{background:#fff8ea;border-radius:22px;padding:22px 22px 18px;width:min(340px,86vw);text-align:center;color:#4a3322;box-shadow:0 10px 0 #c9a77c}
@@ -31,11 +30,7 @@
 <body>
 <div id="wrap">
   <canvas id="game"></canvas>
-  <div id="pad">
-    <div class="b" id="bL">◀</div><div class="b" id="bR">▶</div>
-    <div class="b" id="bN">首<br>のばす</div><div class="b" id="bJ">ジャンプ</div>
-    <div class="b" id="bF">🌶</div>
-  </div>
+  <div id="tapHint">タップでジャンプ／長おしで高く</div>
 </div>
 <button id="mute">🔊</button>
 <div id="ov"><div class="card" id="card"></div></div>
@@ -79,11 +74,11 @@ const STAGES = [
 '.....o.o.o........................................o.....o.....o.....o...........................................................',
 '........................................?U?................................C...oo.....?N?.............o.o.o............#........',
 '......................----..C.....----...................................................................C............##........',
-'....t.......................................t....---...M.....---...---....................--.........................###a.......',
+'....t.......................................t..---...M.....---...---......................--.........................###a.......',
 '...................E..........E...........E.........................................E...........E.................E.####...G....',
-'############WWW#######WWWW########WWWW########WWWWWWWWWWWWWWWWWWWWWWWWW#######WWWW########WWWW######..#######..#################',
-'############WWW#######WWWW########WWWW########WWWWWWWWWWWWWWWWWWWWWWWWW#######WWWW########WWWW######..#######..#################',
-'############WWW#######WWWW########WWWW########WWWWWWWWWWWWWWWWWWWWWWWWW#######WWWW########WWWW######..#######..#################'] },
+'############WWW#######WWWW########WWWW########WWWWWWWWWWWWWWWWWWWWWWWWW########WWW########WWWW######..#######..#################',
+'############WWW#######WWWW########WWWW########WWWWWWWWWWWWWWWWWWWWWWWWW########WWW########WWWW######..#######..#################',
+'############WWW#######WWWW########WWWW########WWWWWWWWWWWWWWWWWWWWWWWWW########WWW########WWWW######..#######..#################'] },
  { name: '1-3 中山隧道', sky: ['#3a2c22', '#1c1510'], ground: 'tunnel', time: 300, dark: true,
    fact: '中山隧道は、村の人たちが昭和8年から16年かけて、つるはしで掘りぬいた長さ877mの手掘りのトンネルです。',
    map: [
@@ -104,16 +99,16 @@ const STAGES = [
  { name: '1-4 角突きの闘牛場', sky: ['#f7c98b', '#fff1db'], ground: 'arena', time: 200, boss: true,
    fact: '山古志の「牛の角突き」は約1000年の歴史がある国の重要無形民俗文化財。勝ち負けを決めず、引き分けで終わるのが習わしです。',
    map: [
-'.............',
-'.............',
-'.............',
-'.............',
-'.............',
-'.............',
-'.............',
-'.............',
-'.............',
-'.............',
+'#...........#',
+'#...........#',
+'#...........#',
+'#...........#',
+'#...........#',
+'#...........#',
+'#...........#',
+'#...........#',
+'#...........#',
+'#...........#',
 '#.........K.#',
 '#############',
 '#############',
@@ -127,7 +122,7 @@ let VW = 400, VH = 448, SC = 1, OY = 0, DPR = Math.min(2, devicePixelRatio || 1)
 function resize() {
   const r = cv.getBoundingClientRect();
   cv.width = Math.round(r.width * DPR); cv.height = Math.round(r.height * DPR);
-  SC = Math.min(r.height / (ROWS * T), r.width / (10 * T)); VW = r.width / SC; VH = r.height / SC; OY = Math.max(0, VH - ROWS * T);
+  SC = Math.min(r.height / (ROWS * T), r.width / (12 * T)); VW = r.width / SC; VH = r.height / SC; OY = Math.max(0, (VH - ROWS * T) * 0.5);
 }
 addEventListener('resize', resize);
 
@@ -158,8 +153,14 @@ function bindBtn(id, k) {
   el.addEventListener('pointerdown', e => { e.preventDefault(); ids.add(e.pointerId); el.setPointerCapture?.(e.pointerId); set(); });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => el.addEventListener(n, e => { ids.delete(e.pointerId); set(); }));
 }
-bindBtn('bL', 'l'); bindBtn('bR', 'r'); bindBtn('bJ', 'j'); bindBtn('bN', 'n'); bindBtn('bF', 'f');
-const KM = { ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r', ArrowUp: 'n', w: 'n', ' ': 'j', z: 'j', x: 'f' };
+{ const ids = new Set(); const el = document.getElementById('game');
+  el.addEventListener('pointerdown', e => { e.preventDefault(); ids.add(e.pointerId); if (!key.j) jumpPressed = true; key.j = true; });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => el.addEventListener(n, e => { ids.delete(e.pointerId); if (!ids.size) key.j = false; })); }
+// iPhone のダブルタップ拡大・ピンチ拡大・長押しメニューを止める
+['gesturestart', 'gesturechange', 'dblclick', 'contextmenu'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+let lastTouch = 0; document.addEventListener('touchend', e => { const now = Date.now(); if (now - lastTouch < 350 && !e.target.closest('button')) e.preventDefault(); lastTouch = now; }, { passive: false });
+const KM = { ' ': 'j', z: 'j', ArrowUp: 'j' };
 addEventListener('keydown', e => { const k = KM[e.key]; if (!k) return; e.preventDefault(); if (!key[k]) { if (k === 'j') jumpPressed = true; if (k === 'f') firePressed = true; } key[k] = true; });
 addEventListener('keyup', e => { const k = KM[e.key]; if (k) key[k] = false; });
 
@@ -171,13 +172,13 @@ function loadStage(i) {
   const st = STAGES[i]; const map = st.map.map(r => r.split(''));
   const W = Math.max(...map.map(r => r.length)); map.forEach(r => { while (r.length < W) r.push('.'); });
   S = { st, map, W, ents: [], parts: [], fx: [], cam: 0, time: st.time, clear: 0, dead: 0, plats: [], fires: [], boss: null, msg: '', msgT: 0 };
-  S.p = { x: (st.dark ? 6 : 3) * T, y: 8 * T, vx: 0, vy: 0, w: 22, h: 60, on: false, face: 1, neck: 0, neckV: 0, power: false, inv: 0, coyote: 0, jumpBuf: 0, walk: 0, hitHead: 0 };
+  S.p = { x: (st.dark ? 6 : 3) * T, y: 8 * T, vx: 0, vy: 0, w: 22, h: 60, on: false, face: 1, neck: 0, neckV: 0, power: 0, dir: 1, turnT: 0, vault: 0, wall: 0, inv: 0, coyote: 0, jumpBuf: 0, walk: 0, hitHead: 0 };
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < W; x++) {
     const c = map[y][x];
     if (c === 'E') { S.ents.push({ t: 'boar', x: x * T, y: y * T + 6, w: 30, h: 26, vx: -1.1, vy: 0, alive: true }); map[y][x] = '.'; }
     else if (c === 'C') { S.ents.push({ t: 'crow', x: x * T, y: y * T, by: y * T, w: 28, h: 20, vx: -1.3, ph: Math.random() * 6, alive: true }); map[y][x] = '.'; }
-    else if (c === 'M') { S.plats.push({ x: x * T, y: y * T, x0: x * T, w: 3 * T, h: 12, r: 1.4 * T, ph: x, dx: 0 }); map[y][x] = '.'; }
-    else if (c === 'K') { S.boss = { x: x * T - 20, y: y * T - 22, w: 64, h: 52, vx: 0, dir: -1, hp: 3, state: 'idle', t: 1.6, inv: 0 }; map[y][x] = '.'; }
+    else if (c === 'M') { S.plats.push({ x: x * T, y: y * T, x0: x * T, w: 3 * T, h: 12, r: 0.8 * T, ph: x, dx: 0 }); map[y][x] = '.'; }
+    else if (c === 'K') { S.boss = { x: x * T + 40, y: y * T - 22, y0: y * T - 22, w: 64, h: 52, vx: 0, dir: -1, hp: 3, state: 'idle', t: 2.0, inv: 0 }; map[y][x] = '.'; }
   }
 }
 function solid(c) { return c === '#' || c === 'B' || c === '?' || c === 'N' || c === 'U' || c === 'X'; }
@@ -210,17 +211,17 @@ function hitBlock(tx, ty) {
   if (c === '?') { S.map[ty][tx] = 'X'; gainKoi(tx * T + 16, ty * T - 8); S.parts.push({ koiPop: true, x: tx * T + 16, y: ty * T - 4, vy: -6, t: 0 }); }
   else if (c === 'N') { S.map[ty][tx] = 'X'; S.ents.push({ t: 'nanban', x: tx * T + 4, y: ty * T - 26, w: 24, h: 24, vx: 1.4, vy: -3, alive: true }); SFX.power(); }
   else if (c === 'U') { S.map[ty][tx] = 'X'; S.ents.push({ t: 'oneup', x: tx * T + 4, y: ty * T - 26, w: 24, h: 24, vx: 1.6, vy: -3, alive: true }); SFX.power(); }
-  else if (c === 'B') { if (S.p.power && !S.st.dark) { S.map[ty][tx] = '.'; burst(tx * T + 16, ty * T + 16, '#8a7a6a', 12); G.score += 50; SFX.stomp(); } else SFX.bump(); }
+  else if (c === 'B') { if (S.p.power > 0 && !S.st.dark) { S.map[ty][tx] = '.'; burst(tx * T + 16, ty * T + 16, '#8a7a6a', 12); G.score += 50; SFX.stomp(); } else SFX.bump(); }
   else SFX.bump();
   // 上に乗っている敵をはね飛ばす
   S.ents.forEach(e => { if (e.alive && (e.t === 'boar') && Math.abs(e.x + e.w / 2 - (tx * T + 16)) < 26 && Math.abs(e.y + e.h - ty * T) < 6) { e.alive = false; burst(e.x + 15, e.y + 10, '#7a5a3a'); G.score += 200; addFx(e.x, e.y, '200'); } });
 }
 function hurt() {
   const p = S.p; if (p.inv > 0 || S.dead || S.clear) return;
-  if (p.power) { p.power = false; p.inv = 2; SFX.hurt(); addFx(p.x, p.y - 10, 'なんばんパワーが切れた', '#ffd2c2'); return; }
-  die();
+  if (p.power > 0) return;
+  die(S.why || 'hurt'); S.why = '';
 }
-function die() { if (S.dead) return; S.dead = 0.01; S.p.vy = -10; SFX.hurt(); }
+const DEATHS = []; function die(why) { if (S.dead) return; DEATHS.push([S.st.name, Math.round(S.p.x / T), Math.round(S.p.y), why || '?']); S.dead = 0.01; S.p.vy = -10; SFX.hurt(); }
 
 // ===== 1コマ =====
 function update(dt) {
@@ -235,34 +236,50 @@ function update(dt) {
   S.time -= dt; if (S.time <= 0) { S.time = 0; die(); }
   // 横の動き
   const acc = p.on ? .45 : .32, max = 3.4;
-  if (key.l && !key.r) { p.vx = Math.max(-max, p.vx - acc); p.face = -1; }
-  else if (key.r && !key.l) { p.vx = Math.min(max, p.vx + acc); p.face = 1; }
-  else p.vx *= p.on ? .78 : .95;
+  const vmax = 3.3 * (p.power > 0 ? 1.35 : 1);
+  if (p.on && p.dir < 0 && p.turnT <= 0 && !S.st.boss) p.dir = 1;          // 壁けりで戻ったあと、着地したらまた前へ
+  p.turnT -= dt;
+  const tv = p.dir * vmax; p.vx += (tv - p.vx) * (p.on ? .2 : .08); p.face = p.dir;
+  // 1マスの段差・前の敵は自動でひょいっと越える
+  if (p.on && p.jumpBuf <= 0) {
+    const fx = p.dir > 0 ? p.x + p.w + 6 : p.x - 6, footY = p.y + p.h - 4;
+    const step = solid(tileAt(fx, footY)) && !solid(tileAt(fx, footY - T)) && !solid(tileAt(fx, footY - 2 * T + 6));
+    const foe = S.ents.some(e => e.alive && e.t === 'boar' && Math.abs(e.y + e.h - (p.y + p.h)) < 10 && (p.dir > 0 ? e.x - (p.x + p.w) : p.x - (e.x + e.w)) > -4 && (p.dir > 0 ? e.x - (p.x + p.w) : p.x - (e.x + e.w)) < 14);
+    if (step || foe) { p.vy = foe ? -7.8 : -7.2; p.on = false; p.vault = .4; }
+  }
+  if (p.vault > 0) p.vault -= dt;
   if (Math.abs(p.vx) < .05) p.vx = 0;
   // ジャンプ（少し早く押しても・少し遅れても効く）
   if (jumpPressed) { p.jumpBuf = .12; jumpPressed = false; }
   p.jumpBuf -= dt; p.coyote = p.on ? .1 : p.coyote - dt;
   if (p.jumpBuf > 0 && p.coyote > 0) { p.vy = -10.6; p.jumpBuf = 0; p.coyote = 0; SFX.jump(); }
+  else if (p.jumpBuf > 0 && p.wall) { p.dir = -p.wall; p.vx = p.dir * 3.4; p.vy = -10; p.jumpBuf = 0; p.wall = 0; p.turnT = .35; SFX.jump(); burst(p.x + (p.dir > 0 ? 0 : p.w), p.y + 40, '#fff', 6); }
   if (!key.j && p.vy < -4) p.vy += 0.9;   // 早く離すと低く
   p.vy = Math.min(12, p.vy + 0.55);
   // 動く板に乗っていたら一緒に動く
   S.plats.forEach(m => { m.ph += dt; const nx = m.x0 + Math.sin(m.ph * 0.9) * m.r; m.dx = nx - m.x; m.x = nx; });
   let carried = 0;
   S.plats.forEach(m => { if (p.y + p.h >= m.y - 1 && p.y + p.h <= m.y + 6 && p.x + p.w > m.x && p.x < m.x + m.w && p.vy >= 0) carried = m.dx; });
-  moveBox(p, p.vx + carried, 0, true);
+  const wasOn = p.on; p.hitX = false; moveBox(p, p.vx + carried, 0, true);
+  if (p.x < S.cam + 4) { p.x = S.cam + 4; p.hitX = true; }
+  if (p.hitX) {
+    const fx = p.dir > 0 ? p.x + p.w + 1 : p.x - 1, top = Math.floor((p.y + p.h - 1) / T) * T;
+    if (solid(tileAt(fx, p.y + p.h - 1)) && p.y + p.h - top < 16 && !solid(tileAt(fx, top - 2)) && !solid(tileAt(fx, top - p.h + 4))) { p.y = top - p.h; p.x += p.dir * 2; p.hitX = false; p.vy = Math.min(p.vy, 0); }
+  }
+  if (p.hitX && !wasOn && p.vy > -2) { p.wall = p.dir; p.vy = Math.min(p.vy, 1.6); } else if (!p.hitX) p.wall = 0;
+  if (p.hitX && S.st.boss) { p.dir = -p.dir; p.turnT = 99; p.wall = 0; }
   const vy0 = p.vy; moveBox(p, 0, p.vy, true);
   S.plats.forEach(m => { if (vy0 >= 0 && p.x + p.w > m.x + 2 && p.x < m.x + m.w - 2 && p.y + p.h >= m.y && p.y + p.h - vy0 <= m.y + 2) { p.y = m.y - p.h; p.vy = 0; p.on = true; } });
   if (p.bumped) hitBlock(p.bumped.tx, p.bumped.ty);
-  if (p.x < 0) p.x = 0;
   p.walk += Math.abs(p.vx) * dt * 3;
   // 首（のばすと頭が上へ・頭で鯉ブロックを突ける）
   const neckMax = 3.2 * T;
-  if (key.n) p.neck = Math.min(neckMax, p.neck + 9); else p.neck = Math.max(0, p.neck - 12);
+  const want = !p.on && p.vy < -1 ? 0.55 * T : 0; if (p.neck < want) p.neck = Math.min(want, p.neck + 5); else p.neck = Math.max(want, p.neck - 4);
   const hx = p.x + p.w / 2 + p.face * 2, hy = p.y + 18 - p.neck;   // 頭のまん中
   if (p.neck > 0) {
     for (let yy = p.y - 2; yy >= hy - 22; yy -= 8) {
       if (solid(tileAt(hx, yy))) { const tx = Math.floor(hx / T), ty = Math.floor(yy / T); p.neck = Math.max(0, p.y + 18 - 22 - (ty + 1) * T);
-        if (key.n && p.hitHead <= 0) { hitBlock(tx, ty); p.hitHead = .35; } break; }
+        break; }
     }
   }
   p.hitHead -= dt;
@@ -270,12 +287,11 @@ function update(dt) {
   const grab = (cx, cy, r) => { for (let ty = Math.floor((cy - r) / T); ty <= Math.floor((cy + r) / T); ty++) for (let tx = Math.floor((cx - r) / T); tx <= Math.floor((cx + r) / T); tx++) if (S.map[ty]?.[tx] === 'o') { S.map[ty][tx] = '.'; gainKoi(tx * T + 16, ty * T); } };
   grab(p.x + p.w / 2, p.y + p.h / 2, 14); grab(hx, hy, 18); if (p.neck > 20) grab(hx, (hy + p.y + 18) / 2, 14);
   // 落ちた
-  if (p.y > ROWS * T + 40) die();
+  if (p.y > ROWS * T + 40) die('fall');
   // 池・谷
-  const fc = tileAt(p.x + p.w / 2, p.y + p.h + 2); if (fc === 'W' && p.y + p.h > 11 * T + 10) die();
+  const fc = tileAt(p.x + p.w / 2, p.y + p.h + 2); if (fc === 'W' && p.y + p.h > 11 * T + 10) die('water');
   // なんばんの火
-  document.getElementById('bF').style.display = p.power ? 'flex' : 'none';
-  if (firePressed) { firePressed = false; if (p.power && S.fires.length < 3) { S.fires.push({ x: p.x + p.w / 2 + p.face * 14, y: p.y + 26, vx: p.face * 6, vy: 1, t: 0 }); SFX.fire(); } }
+  if (p.power > 0) { p.power -= dt; if (Math.random() < .5) S.parts.push({ x: p.x + Math.random() * 22, y: p.y + 20 + Math.random() * 40, vx: -1, vy: -1, t: .6, col: '#ff8a3a' }); }
   S.fires.forEach(f => {
     f.t += dt; f.vy = Math.min(8, f.vy + .5); f.x += f.vx; f.y += f.vy;
     if (solid(tileAt(f.x, f.y + 6))) { f.y = Math.floor((f.y + 6) / T) * T - 6; f.vy = -5; }
@@ -297,24 +313,27 @@ function update(dt) {
     } else if (e.t === 'crow') { e.ph += dt * 3; e.x += e.vx; e.y = e.by + Math.sin(e.ph) * 26; if (solid(tileAt(e.x + (e.vx > 0 ? e.w : 0), e.y + 10))) e.vx *= -1; }
     // プレイヤーとの当たり
     if (p.x < e.x + e.w && p.x + p.w > e.x && p.y < e.y + e.h && p.y + p.h > e.y) {
-      if (e.t === 'nanban') { e.alive = false; p.power = true; SFX.power(); addFx(p.x, p.y - 10, 'かぐらなんばん！火がはける', '#ffb27a'); G.score += 1000; }
+      if (e.t === 'nanban') { e.alive = false; p.power = 8; SFX.power(); addFx(p.x, p.y - 10, 'かぐらなんばん！ぽかぽか無敵', '#ffb27a'); G.score += 1000; }
+      else if (p.power > 0 && (e.t === 'boar' || e.t === 'crow')) { e.alive = false; burst(e.x + 14, e.y + 6, '#ff7a3a'); SFX.stomp(); G.score += 200; addFx(e.x, e.y, '200'); }
       else if (e.t === 'oneup') { e.alive = false; G.lives++; SFX.oneup(); addFx(p.x, p.y - 10, '1UP!', '#7cf29a'); }
       else if (p.vy > 0 && p.y + p.h - e.y < 18) { e.alive = false; p.vy = key.j ? -11 : -7; burst(e.x + 14, e.y + 6, e.t === 'crow' ? '#333' : '#7a5a3a'); SFX.stomp(); G.score += 200; addFx(e.x, e.y, '200'); }
-      else hurt();
+      else if (p.vault <= 0) { S.why = 'enemy ' + e.t; hurt(); }
     }
   });
   // ボス（角突きの牛）
   const b = S.boss;
   if (b && b.hp > 0) {
     b.t -= dt; if (b.inv > 0) b.inv -= dt;
-    if (b.state === 'idle') { b.vx = 0; if (b.t <= 0) { b.state = 'charge'; b.dir = p.x < b.x ? -1 : 1; SFX.moo(); } }
-    else if (b.state === 'charge') { b.vx = b.dir * (3.2 + (3 - b.hp) * 0.9); b.x += b.vx; if (b.x < T + 2 || b.x + b.w > (S.W - 1) * T - 2) { b.x = Math.max(T + 2, Math.min(b.x, (S.W - 1) * T - 2 - b.w)); b.state = 'stun'; b.t = 1.8; burst(b.x + (b.dir < 0 ? 0 : b.w), b.y + 30, '#c8a070', 14); SFX.bump(); S.shake = .4; } }
-    else if (b.state === 'stun') { if (b.t <= 0) { b.state = 'idle'; b.t = 0.9; } }
-    if (p.x < b.x + b.w && p.x + p.w > b.x && p.y < b.y + b.h && p.y + p.h > b.y + 6) {
-      if (b.state === 'stun' && p.vy > 0 && p.y + p.h - b.y < 22 && b.inv <= 0) { b.hp--; b.inv = .8; p.vy = -11; SFX.stomp(); burst(b.x + 32, b.y, '#fff', 14); addFx(b.x, b.y - 10, b.hp > 0 ? 'ドスン！' : '引き分け！', '#fff');
-        if (b.hp <= 0) { G.score += 5000; S.msg = '引き分け！ 角突きは勝ち負けをつけないのが山古志流'; S.msgT = 4; setTimeout(() => { if (S && S.boss === b) { S.clear = 0.01; SFX.clear(); } }, 2500); } else { b.state = 'idle'; b.t = 1.0; } }
-      else if (b.inv <= 0 && b.state !== 'stun') hurt();
-      else if (b.state === 'stun' && p.y + p.h - b.y >= 22) { p.x = p.x < b.x ? b.x - p.w : b.x + b.w; }
+    // 牛は右から左へ駆けぬける（壁で止まらない）。上から踏めば1回。3回で引き分け
+    const home = S.W * T + 20, spd = 2.6 + (3 - b.hp) * 0.6;
+    if (b.state === 'idle') { b.dir = -1; if (b.t <= 0) { b.state = 'charge'; SFX.moo(); } }
+    else if (b.state === 'charge') { b.x -= spd; if (b.x < -90) { b.x = home; b.state = 'idle'; b.t = 1.0; } }
+    else if (b.state === 'hit') { b.x -= spd * 1.6; b.y = b.y0 - Math.sin(Math.min(1, b.t) * Math.PI) * 0; if (b.x < -90) { b.x = home; b.state = 'idle'; b.t = 1.2; } }
+    const hit = p.x < b.x + b.w && p.x + p.w > b.x && p.y < b.y + b.h && p.y + p.h > b.y + 6;
+    if (hit && b.inv <= 0 && b.state === 'charge') {
+      if (p.vy > 0 && p.y + p.h - b.y < 30) { b.hp--; b.inv = 1.2; b.state = 'hit'; p.vy = -10; SFX.stomp(); burst(b.x + 32, b.y, '#fff', 14); addFx(b.x, b.y - 10, b.hp > 0 ? 'ドスン！' : '引き分け！', '#fff');
+        if (b.hp <= 0) { G.score += 5000; S.msg = '引き分け！ 角突きは勝ち負けをつけないのが山古志流'; S.msgT = 4; setTimeout(() => { if (S && S.boss === b) { S.clear = 0.01; SFX.clear(); } }, 2500); } }
+      else hurt();
     }
   }
   // ゴール
@@ -324,7 +343,7 @@ function update(dt) {
   S.parts = S.parts.filter(q => q.t < (q.koiPop ? .5 : 1.2));
   S.fx.forEach(f => { f.t += dt; f.y -= .7; }); S.fx = S.fx.filter(f => f.t < 1.1);
   // カメラ
-  const target = p.x - VW * 0.38; S.cam += (target - S.cam) * .15; S.cam = Math.max(0, Math.min(S.cam, S.W * T - VW));
+  const target = p.x - VW * 0.3; if (target > S.cam) S.cam += (target - S.cam) * .15; S.cam = Math.max(0, Math.min(S.cam, S.W * T - VW));
   if (S.shake > 0) S.shake -= dt;
 }
 
@@ -401,7 +420,7 @@ function drawAlpaca() {
   const footY = p.y + p.h, bx = p.x + p.w / 2;
   const bob = p.on && Math.abs(p.vx) > .3 ? Math.abs(Math.sin(p.walk * 3)) * 2 : 0;
   ctx.save(); ctx.translate(bx, 0); ctx.scale(p.face, 1);
-  if (p.power) { ctx.shadowColor = '#ff6a2a'; ctx.shadowBlur = 12; }
+  if (p.power > 0) { ctx.shadowColor = '#ff6a2a'; ctx.shadowBlur = 12; }
   const bodyTop = footY - bodyH - bob;
   ctx.drawImage(SPR, 0, SP.neckEnd, SP.w, SP.h - SP.neckEnd, -cx, bodyTop, dw, bodyH);
   const nH = neckBase + p.neck;
@@ -446,7 +465,8 @@ function drawBoss(b) {
   ctx.fillStyle = '#e8402a'; ctx.fillRect(-14, -20, 22, 6);   // 化粧まわしの飾り
   ctx.fillStyle = b.state === 'stun' ? '#fff' : '#ffd23a'; ctx.beginPath(); ctx.arc(30, -8, 2.5, 0, 6.3); ctx.fill();
   ctx.restore();
-  if (b.state === 'stun') { ctx.fillStyle = '#fff'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('★ ふらふら ★', b.x + b.w / 2, b.y - 16); }
+  if (b.state === 'idle') { ctx.fillStyle = '#fff'; ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('牛が来るぞ！ 上から踏め', S.cam + VW / 2, b.y - 40); }
+  
   // 体力
   ctx.fillStyle = '#fff8ea'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('角突きの牛  ' + '●'.repeat(Math.max(0, b.hp)) + '○'.repeat(3 - Math.max(0, b.hp)), S.cam + VW / 2, 62 - OY);
 }
@@ -458,6 +478,8 @@ function draw() {
   // 飾り・ゴールを先に、地形をあとに
   for (let ty = 0; ty < ROWS; ty++) for (let tx = x0; tx <= x1; tx++) { const c = S.map[ty]?.[tx]; if (c === 'G' || c === 't' || c === 'h' || c === 'a') drawTile(c, tx * T, ty * T, tx, ty); }
   for (let ty = 0; ty < ROWS; ty++) for (let tx = x0; tx <= x1; tx++) { const c = S.map[ty]?.[tx]; if (c && c !== '.' && c !== 'G' && c !== 't' && c !== 'h' && c !== 'a') drawTile(c, tx * T, ty * T, tx, ty); }
+  for (let ty = 11; ty < ROWS; ty++) for (let tx = x0; tx <= x1; tx++) if (S.map[ty]?.[tx] === '.' && S.map[ROWS - 1]?.[tx] === '.') { const g2 = ctx.createLinearGradient(0, 11 * T, 0, ROWS * T); g2.addColorStop(0, 'rgba(20,12,6,0)'); g2.addColorStop(1, 'rgba(20,12,6,.85)'); ctx.fillStyle = g2; ctx.fillRect(tx * T, ty * T, T, T); }
+  for (let ty = ROWS; ty < ROWS + Math.ceil((VH - OY - ROWS * T) / T) + 1; ty++) for (let tx = x0; tx <= x1; tx++) { const c = S.map[ROWS - 1]?.[tx]; if (c === '#' || c === 'W') drawTile(c, tx * T, ty * T, tx, ROWS - 1); else { ctx.fillStyle = 'rgba(20,12,6,.85)'; ctx.fillRect(tx * T, ty * T, T, T); } }
   S.plats.forEach(m => { ctx.fillStyle = '#b07a46'; ctx.fillRect(m.x, m.y, m.w, m.h); ctx.fillStyle = '#8a5a30'; ctx.fillRect(m.x, m.y + m.h - 3, m.w, 3); for (let i = 0; i < 3; i++) ctx.fillRect(m.x + i * T + 2, m.y, 2, m.h); });
   S.ents.forEach(e => e.alive && drawEnt(e));
   drawBoss(S.boss);
@@ -500,7 +522,7 @@ function nextStage() {
 function showOver() { running = false; card.innerHTML = `<h1>ゲームオーバー</h1><p>スコア ${G.score}　錦鯉×${G.koi}</p><button id="go">もう一回</button>`; ov.classList.remove('h'); document.getElementById('go').onclick = () => { newGame(); loadStage(0); showCard(); }; }
 function showTitle() {
   card.innerHTML = `<h1>山古志アルパカ大冒険</h1><img src="${SPR.src}"><p>棚田、錦鯉の池、手掘りの中山隧道をぬけて、角突きの闘牛場をめざそう！</p>
-  <p class="small">◀▶ 歩く ／ ジャンプ ／ 首のばす＝頭で「鯉」ブロックを突く・高い錦鯉を取る<br>かぐらなんばんを取ると 🌶 で火がはける</p><button id="go">あそぶ！</button>`;
+  <p class="small">アルパカは勝手に走ります。画面のどこでもタップでジャンプ（長おしで高く）<br>壁にくっついてタップ＝壁けり。小さい段差と敵は自動でひょいっと越える<br>「鯉」ブロックは下から頭突き。かぐらなんばんで8秒ぽかぽか無敵</p><button id="go">あそぶ！</button>`;
   ov.classList.remove('h'); document.getElementById('go').onclick = () => { newGame(); loadStage(0); showCard(); };
 }
 
@@ -512,7 +534,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 resize(); newGame(); loadStage(0); showTitle(); requestAnimationFrame(loop);
-window.__yk = { get S() { return S; }, get G() { return G; }, key, load: i => { G.stage = i; loadStage(i); }, jump: () => { jumpPressed = true; }, fire: () => { firePressed = true; } };   // 試験用
+window.__yk = { get S() { return S; }, get G() { return G; }, key, DEATHS, load: i => { G.stage = i; loadStage(i); }, jump: () => { jumpPressed = true; }, };   // 試験用
 })();
 </script>
 </body>
