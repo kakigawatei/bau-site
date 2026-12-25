@@ -50,7 +50,7 @@ async function list(pick){
   if(cs.length&&!localStorage.first)localStorage.first=Date.now();
   const lb=+localStorage.backup||+localStorage.first||0,old=!pick&&cs.length&&localStorage.dirty&&Date.now()-lb>14*864e5;
   show(pick?head('どなたの記録ですか？',list):h('header',{},h('h1',{class:'brand'},'salon free.'),h('button',{class:'line',onclick:backup},'控え')),
-    !pick&&tab()&&h('div',{class:'card warn'},h('b',{},'先にホーム画面へ追加してください'),h('div',{class:'sub'},'下の共有ボタン（□に↑）→「ホーム画面に追加」。追加したアイコンから開いて使います。ここで入力した分は、アイコンから開いた方には出てきません。')),
+    !pick&&tab()&&h('div',{class:'card warn'},h('b',{},'先にホーム画面へ追加してください'),h('div',{class:'sub'},'画面の下、アドレスの左の印を押す →「共有」→「ホーム画面に追加」。下に共有ボタン（□に↑）が見えている時は、それを押します。追加したアイコンから開いて使います。ここで入力した分は、アイコンから開いた方には出てきません。')),
     old&&h('div',{class:'card warn'},h('b',{},'控えを取りましょう'),h('div',{class:'sub'},'カルテはこのスマホの中だけにあります。上の「控え」から書き出せます。')),
     cs.length>0&&[q,sw,jump],box,bar(h('button',{class:'line',onclick:()=>edit(null,null,pick)},'新しいお客さん'),!pick&&cs.length>0&&h('button',{class:'main',onclick:()=>list(true)},'今日の記録を書く')))}
 
